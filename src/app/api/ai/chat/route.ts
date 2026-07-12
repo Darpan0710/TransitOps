@@ -21,6 +21,7 @@ interface ChatRequestBody {
       topDriver?: string;
     };
     recentTrips?: Array<{ id?: string; source?: string; destination?: string; status?: string }>;
+    suggestions?: Array<{ text?: string; icon?: string }>;
   };
   stream?: boolean;
 }
@@ -105,9 +106,10 @@ export async function POST(request: NextRequest) {
 
     const groq = new Groq({ apiKey });
     const systemPrompt = buildSystemPrompt(body.context);
+    const model = process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile";
 
     const requestPayload = {
-      model: "llama-3.3-70b-versatile",
+      model,
       messages: [
         { role: "system" as const, content: systemPrompt },
         { role: "user" as const, content: message },

@@ -81,12 +81,12 @@ export default async function AIAssistantPage() {
       status: trip.status ?? "Draft",
     })),
     suggestions: [
-      { text: "Which vehicle has the worst fuel efficiency?", icon: Fuel },
-      { text: "Summarize fleet health for this month", icon: Truck },
-      { text: "Which drivers have the highest safety scores?", icon: User },
-      { text: "What is the total maintenance cost this quarter?", icon: Wrench },
-      { text: "Show me trips that generated the most revenue", icon: Route },
-      { text: "Predict maintenance needs for next week", icon: Lightbulb },
+      { text: "Which vehicle has the worst fuel efficiency?", icon: "fuel" },
+      { text: "Summarize fleet health for this month", icon: "truck" },
+      { text: "Which drivers have the highest safety scores?", icon: "user" },
+      { text: "What is the total maintenance cost this quarter?", icon: "wrench" },
+      { text: "Show me trips that generated the most revenue", icon: "route" },
+      { text: "Predict maintenance needs for next week", icon: "lightbulb" },
     ],
   };
 

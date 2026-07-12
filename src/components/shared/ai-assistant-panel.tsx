@@ -47,12 +47,22 @@ interface AssistantContext {
   profileName: string;
   metrics: AssistantMetricSummary;
   recentTrips: Array<{ id: string; source: string; destination: string; status: string }>;
-  suggestions: Array<{ text: string; icon: LucideIcon }>;
+  suggestions: Array<{ text: string; icon: string }>;
 }
 
 interface AIAssistantPanelProps {
   context: AssistantContext;
 }
+
+const iconMap: Record<string, LucideIcon> = {
+  fuel: Fuel,
+  truck: Truck,
+  user: User,
+  wrench: Wrench,
+  route: Route,
+  lightbulb: Lightbulb,
+  sparkles: Sparkles,
+};
 
 export function AIAssistantPanel({ context }: AIAssistantPanelProps) {
   const [messages, setMessages] = useState<Message[]>([
@@ -216,7 +226,7 @@ export function AIAssistantPanel({ context }: AIAssistantPanelProps) {
           </CardHeader>
           <CardContent className="space-y-2">
             {suggestions.map((suggestion) => {
-              const Icon = suggestion.icon;
+              const Icon = iconMap[suggestion.icon] ?? Sparkles;
               return (
                 <button
                   key={suggestion.text}

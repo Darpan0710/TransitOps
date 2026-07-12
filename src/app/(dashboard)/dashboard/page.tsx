@@ -1,547 +1,293 @@
-"use client";
+import { createClient } from "@/lib/supabase/server";
+import { DashboardContent, type DashboardPageData } from "./dashboard-content";
+import type { DashboardKPIs, AIInsight } from "@/types";
+import { fallbackDrivers, fallbackFuelLogs, fallbackMaintenanceLogs, fallbackTrips, fallbackVehicles } from "@/lib/supabase/fallbacks";
 
-import React from "react";
-import Link from "next/link";
-import { motion } from "framer-motion";
-import {
-  Truck,
-  Users,
-  Route,
-  Fuel,
-  DollarSign,
-  TrendingUp,
-  Wrench,
-  AlertTriangle,
-  ArrowRight,
-  Sparkles,
-  Clock,
-  CheckCircle2,
-  MapPin,
-  Activity,
-  Plus,
-  BarChart3,
-} from "lucide-react";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-} from "recharts";
+export const dynamic = "force-dynamic";
 
-import { StatCard } from "@/components/shared/stat-card";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { cn, formatCurrency, getInitials } from "@/lib/utils";
-import {
-  dashboardKPIs,
-  revenueData,
-  fleetStatusData,
-  tripActivityData,
-  fuelEfficiencyData,
-  recentTrips,
-  recentActivities,
-  aiInsights,
-  topDrivers,
-} from "@/lib/demo-data";
+function buildKpis(
+  vehicles: Array<{ status: string }>,
+  drivers: Array<{ status: string }>,
+  trips: Array<{ status: string; revenue?: number | null; planned_distance?: number | null; actual_distance?: number | null }>,
+  fuelLogs: Array<{ cost: number; liters: number }>,
+  maintenanceLogs: Array<{ cost: number }>,
+  vehicleCount: number,
+): DashboardKPIs {
+  const totalVehicles = vehicleCount;
+  const availableVehicles = vehicles.filter((vehicle) => vehicle.status === "Available").length;
+  const onTripVehicles = vehicles.filter((vehicle) => vehicle.status === "On Trip").length;
+  const inMaintenanceVehicles = vehicles.filter((vehicle) => vehicle.status === "In Shop").length;
+  const retiredVehicles = vehicles.filter((vehicle) => vehicle.status === "Retired").length;
 
-const stagger = {
-  animate: {
-    transition: {
-      staggerChildren: 0.08,
-    },
-  },
-};
+  const totalDrivers = drivers.length;
+  const availableDrivers = drivers.filter((driver) => driver.status === "Available").length;
+  const onDutyDrivers = drivers.filter((driver) => driver.status === "Available" || driver.status === "On Trip").length;
 
-const fadeInUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.4 },
-};
+  const activeTrips = trips.filter((trip) => trip.status === "Dispatched").length;
+  const completedTrips = trips.filter((trip) => trip.status === "Completed").length;
+  const totalRevenue = trips.reduce((sum, trip) => sum + Number(trip.revenue ?? 0), 0);
+  const totalFuelCost = fuelLogs.reduce((sum, log) => sum + Number(log.cost ?? 0), 0);
+  const totalMaintenanceCost = maintenanceLogs.reduce((sum, log) => sum + Number(log.cost ?? 0), 0);
 
-export default function DashboardPage() {
-  return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
-            Dashboard
-          </h1>
-          <p className="text-sm text-[var(--muted-fg)]">
-            Welcome back, John. Here&apos;s your fleet overview.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" className="gap-1.5">
-            <BarChart3 className="h-4 w-4" />
-            Reports
-          </Button>
-          <Button size="sm" className="gap-1.5">
-            <Plus className="h-4 w-4" />
-            New Trip
-          </Button>
-        </div>
-      </div>
+  const totalDistance = trips.reduce((sum, trip) => sum + Number(trip.actual_distance ?? trip.planned_distance ?? 0), 0);
+  const totalFuelConsumed = fuelLogs.reduce((sum, log) => sum + Number(log.liters ?? 0), 0);
+  const avgFuelEfficiency = totalFuelConsumed > 0 ? Number((totalDistance / totalFuelConsumed).toFixed(1)) : 0;
+  const fleetUtilization = totalVehicles > 0 ? Number(((availableVehicles + onTripVehicles) / totalVehicles * 100).toFixed(1)) : 0;
 
-      {/* KPI Cards */}
-      <motion.div
-        variants={stagger}
-        initial="initial"
-        animate="animate"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <StatCard
-          title="Total Revenue"
-          value={formatCurrency(dashboardKPIs.total_revenue)}
-          change="+18.2% from last month"
-          changeType="positive"
-          icon={DollarSign}
-          iconColor="text-emerald-600 dark:text-emerald-400"
-          glowClass="stat-glow-green"
-        />
-        <StatCard
-          title="Active Vehicles"
-          value={`${dashboardKPIs.on_trip_vehicles}`}
-          change={`${dashboardKPIs.total_vehicles} total`}
-          changeType="neutral"
-          icon={Truck}
-          iconColor="text-blue-600 dark:text-blue-400"
-          glowClass="stat-glow-blue"
-          subtitle={`${dashboardKPIs.fleet_utilization}% utilization`}
-        />
-        <StatCard
-          title="Active Trips"
-          value={`${dashboardKPIs.active_trips}`}
-          change="+8 today"
-          changeType="positive"
-          icon={Route}
-          iconColor="text-purple-600 dark:text-purple-400"
-          glowClass="stat-glow-purple"
-        />
-        <StatCard
-          title="Fuel Efficiency"
-          value={`${dashboardKPIs.avg_fuel_efficiency} km/L`}
-          change="+5.3% improvement"
-          changeType="positive"
-          icon={Fuel}
-          iconColor="text-amber-600 dark:text-amber-400"
-          glowClass="stat-glow-amber"
-        />
-      </motion.div>
+  return {
+    total_vehicles: totalVehicles,
+    available_vehicles: availableVehicles,
+    on_trip_vehicles: onTripVehicles,
+    in_maintenance_vehicles: inMaintenanceVehicles,
+    retired_vehicles: retiredVehicles,
+    total_drivers: totalDrivers,
+    available_drivers: availableDrivers,
+    on_duty_drivers: onDutyDrivers,
+    active_trips: activeTrips,
+    completed_trips: completedTrips,
+    total_revenue: totalRevenue,
+    total_fuel_cost: totalFuelCost,
+    total_maintenance_cost: totalMaintenanceCost,
+    fleet_utilization: fleetUtilization,
+    avg_fuel_efficiency: avgFuelEfficiency,
+  };
+}
 
-      {/* Charts Row */}
-      <div className="grid gap-6 lg:grid-cols-7">
-        {/* Revenue Chart — spans 4 columns */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="lg:col-span-4"
-        >
-          <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-base">Revenue Overview</CardTitle>
-                  <CardDescription>Monthly revenue, fuel, and maintenance costs</CardDescription>
-                </div>
-                <Badge variant="success" className="text-xs">+18.2%</Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15} />
-                        <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="colorFuel" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.15} />
-                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                    <XAxis dataKey="month" stroke="var(--muted-fg)" fontSize={12} tickLine={false} axisLine={false} />
-                    <YAxis stroke="var(--muted-fg)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v / 1000}k`} />
-                    <RechartsTooltip
-                      contentStyle={{
-                        background: "var(--card-bg)",
-                        border: "1px solid var(--border-color)",
-                        borderRadius: "12px",
-                        boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                        fontSize: "12px",
-                      }}
-                      formatter={(value) => [`$${Number(value).toLocaleString()}`, undefined]}
-                    />
-                    <Area type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2} fill="url(#colorRevenue)" />
-                    <Area type="monotone" dataKey="fuel" stroke="#f59e0b" strokeWidth={2} fill="url(#colorFuel)" />
-                    <Area type="monotone" dataKey="maintenance" stroke="#ef4444" strokeWidth={1.5} fill="transparent" strokeDasharray="4 4" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="mt-4 flex items-center justify-center gap-6 text-xs">
-                <div className="flex items-center gap-1.5">
-                  <div className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-                  Revenue
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                  Fuel Cost
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="h-2.5 w-2.5 rounded-full bg-red-500" />
-                  Maintenance
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+function buildRevenueData(
+  trips: Array<{ created_at?: string | null; revenue?: number | null }>,
+  fuelLogs: Array<{ cost: number; date?: string | null }>,
+  maintenanceLogs: Array<{ cost: number; opened_at?: string | null }>,
+): Array<{ month: string; revenue: number; fuel: number; maintenance: number }> {
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const revenueByMonth = new Map<string, { revenue: number; fuel: number; maintenance: number }>();
 
-        {/* Fleet Status Donut — spans 3 columns */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="lg:col-span-3"
-        >
-          <Card className="h-full">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Fleet Status</CardTitle>
-              <CardDescription>{dashboardKPIs.total_vehicles} vehicles total</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[200px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={fleetStatusData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={85}
-                      paddingAngle={4}
-                      dataKey="value"
-                      strokeWidth={0}
-                    >
-                      {fleetStatusData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.fill} />
-                      ))}
-                    </Pie>
-                    <RechartsTooltip
-                      contentStyle={{
-                        background: "var(--card-bg)",
-                        border: "1px solid var(--border-color)",
-                        borderRadius: "12px",
-                        fontSize: "12px",
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-3">
-                {fleetStatusData.map((item) => (
-                  <div key={item.name} className="flex items-center gap-2">
-                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: item.fill }} />
-                    <span className="text-xs text-[var(--muted-fg)]">{item.name}</span>
-                    <span className="ml-auto text-xs font-semibold">{item.value}</span>
-                  </div>
-                ))}
-              </div>
+  monthNames.forEach((month) => {
+    revenueByMonth.set(month, { revenue: 0, fuel: 0, maintenance: 0 });
+  });
 
-              {/* Fleet Utilization */}
-              <div className="mt-4 pt-4 border-t border-[var(--border-color)]">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-[var(--muted-fg)]">Fleet Utilization</span>
-                  <span className="text-sm font-bold text-[var(--primary)]">{dashboardKPIs.fleet_utilization}%</span>
-                </div>
-                <Progress value={dashboardKPIs.fleet_utilization} />
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
+  trips.forEach((trip) => {
+    if (!trip.created_at) return;
+    const date = new Date(trip.created_at);
+    const month = monthNames[date.getMonth()];
+    const entry = revenueByMonth.get(month);
+    if (entry) {
+      entry.revenue += Number(trip.revenue ?? 0);
+    }
+  });
 
-      {/* Second Row */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Trip Activity */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="lg:col-span-4"
-        >
-          <Card className="h-full">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Trip Activity</CardTitle>
-              <CardDescription>This week&apos;s trip performance</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[200px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={tripActivityData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
-                    <XAxis dataKey="day" fontSize={11} tickLine={false} axisLine={false} stroke="var(--muted-fg)" />
-                    <YAxis fontSize={11} tickLine={false} axisLine={false} stroke="var(--muted-fg)" />
-                    <RechartsTooltip
-                      contentStyle={{
-                        background: "var(--card-bg)",
-                        border: "1px solid var(--border-color)",
-                        borderRadius: "12px",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Bar dataKey="trips" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="completed" fill="#22c55e" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+  fuelLogs.forEach((log) => {
+    if (!log.date) return;
+    const date = new Date(log.date);
+    const month = monthNames[date.getMonth()];
+    const entry = revenueByMonth.get(month);
+    if (entry) {
+      entry.fuel += Number(log.cost ?? 0);
+    }
+  });
 
-        {/* AI Insights */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55 }}
-          className="lg:col-span-4"
-        >
-          <Card className="h-full border-[var(--accent)]/20">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[var(--accent)]" />
-                <CardTitle className="text-base">AI Insights</CardTitle>
-              </div>
-              <CardDescription>Powered by AI fleet analysis</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {aiInsights.map((insight) => (
-                  <div
-                    key={insight.id}
-                    className={cn(
-                      "rounded-xl border p-3 text-sm transition-all duration-200 card-hover cursor-pointer",
-                      insight.type === "warning" && "border-amber-200 bg-amber-50/50 dark:border-amber-800/50 dark:bg-amber-950/20",
-                      insight.type === "info" && "border-blue-200 bg-blue-50/50 dark:border-blue-800/50 dark:bg-blue-950/20",
-                      insight.type === "success" && "border-emerald-200 bg-emerald-50/50 dark:border-emerald-800/50 dark:bg-emerald-950/20",
-                    )}
-                  >
-                    <div className="flex items-start gap-2">
-                      <span className="text-lg">{insight.icon}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-xs">{insight.title}</p>
-                        <p className="text-xs text-[var(--muted-fg)] mt-0.5 line-clamp-2">{insight.description}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Link href="/ai-assistant">
-                <Button variant="ghost" size="sm" className="w-full mt-3 text-[var(--accent)] hover:text-[var(--accent)] gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Ask AI Assistant
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </motion.div>
+  maintenanceLogs.forEach((log) => {
+    if (!log.opened_at) return;
+    const date = new Date(log.opened_at);
+    const month = monthNames[date.getMonth()];
+    const entry = revenueByMonth.get(month);
+    if (entry) {
+      entry.maintenance += Number(log.cost ?? 0);
+    }
+  });
 
-        {/* Recent Activity Timeline */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="lg:col-span-4"
-        >
-          <Card className="h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Recent Activity</CardTitle>
-              <CardDescription>Latest fleet events</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {recentActivities.map((activity, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <div className={cn(
-                      "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white text-xs",
-                      activity.type === "success" && "bg-emerald-500",
-                      activity.type === "warning" && "bg-amber-500",
-                      activity.type === "info" && "bg-blue-500",
-                    )}>
-                      {activity.type === "success" && <CheckCircle2 className="h-3.5 w-3.5" />}
-                      {activity.type === "warning" && <AlertTriangle className="h-3.5 w-3.5" />}
-                      {activity.type === "info" && <Activity className="h-3.5 w-3.5" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium leading-tight">{activity.event}</p>
-                      <p className="text-[10px] text-[var(--muted-fg)] mt-0.5">{activity.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
+  return monthNames.slice(0, 6).map((month) => {
+    const entry = revenueByMonth.get(month);
+    return {
+      month,
+      revenue: entry?.revenue ?? 0,
+      fuel: entry?.fuel ?? 0,
+      maintenance: entry?.maintenance ?? 0,
+    };
+  });
+}
 
-      {/* Third Row — Recent Trips Table + Top Drivers */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Recent Trips */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.65 }}
-          className="lg:col-span-2"
-        >
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-base">Recent Trips</CardTitle>
-                  <CardDescription>Latest dispatch and delivery activity</CardDescription>
-                </div>
-                <Link href="/trips">
-                  <Button variant="ghost" size="sm" className="gap-1 text-xs">
-                    View All <ArrowRight className="h-3.5 w-3.5" />
-                  </Button>
-                </Link>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-[var(--border-color)]">
-                      <th className="text-left font-medium text-[var(--muted-fg)] pb-3 text-xs">Trip</th>
-                      <th className="text-left font-medium text-[var(--muted-fg)] pb-3 text-xs">Route</th>
-                      <th className="text-left font-medium text-[var(--muted-fg)] pb-3 text-xs hidden md:table-cell">Driver</th>
-                      <th className="text-left font-medium text-[var(--muted-fg)] pb-3 text-xs hidden lg:table-cell">Distance</th>
-                      <th className="text-left font-medium text-[var(--muted-fg)] pb-3 text-xs">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recentTrips.map((trip) => (
-                      <tr key={trip.id} className="border-b border-[var(--border-color)] last:border-0 table-row-hover">
-                        <td className="py-3">
-                          <span className="font-mono text-xs font-medium text-[var(--primary)]">{trip.id}</span>
-                        </td>
-                        <td className="py-3">
-                          <div className="flex items-center gap-1.5 text-xs">
-                            <MapPin className="h-3 w-3 text-[var(--muted-fg)]" />
-                            <span>{trip.source}</span>
-                            <ArrowRight className="h-3 w-3 text-[var(--muted-fg)]" />
-                            <span>{trip.destination}</span>
-                          </div>
-                        </td>
-                        <td className="py-3 hidden md:table-cell">
-                          <div className="flex items-center gap-2">
-                            <Avatar className="h-6 w-6">
-                              <AvatarFallback className="text-[10px] bg-[var(--muted)]">{getInitials(trip.driver)}</AvatarFallback>
-                            </Avatar>
-                            <span className="text-xs">{trip.driver}</span>
-                          </div>
-                        </td>
-                        <td className="py-3 hidden lg:table-cell">
-                          <span className="text-xs text-[var(--muted-fg)]">{trip.distance}</span>
-                        </td>
-                        <td className="py-3">
-                          <Badge variant={trip.status === "Completed" ? "success" : "info"} className="text-[10px]">
-                            {trip.status}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+function buildFleetStatusData(vehicles: Array<{ status: string }>): Array<{ name: string; value: number; fill: string }> {
+  return [
+    { name: "Available", value: vehicles.filter((vehicle) => vehicle.status === "Available").length, fill: "#22c55e" },
+    { name: "On Trip", value: vehicles.filter((vehicle) => vehicle.status === "On Trip").length, fill: "#3b82f6" },
+    { name: "In Shop", value: vehicles.filter((vehicle) => vehicle.status === "In Shop").length, fill: "#f59e0b" },
+    { name: "Retired", value: vehicles.filter((vehicle) => vehicle.status === "Retired").length, fill: "#94a3b8" },
+  ];
+}
 
-        {/* Top Drivers */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7 }}
-        >
-          <Card className="h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Top Drivers</CardTitle>
-              <CardDescription>Best performing this month</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {topDrivers.map((driver, i) => (
-                  <div key={driver.name} className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--primary)] to-[var(--accent)] text-white text-xs font-bold">
-                      {i + 1}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{driver.name}</p>
-                      <p className="text-[11px] text-[var(--muted-fg)]">{driver.trips} trips · {driver.distance}</p>
-                    </div>
-                    <div className="text-right">
-                      <Badge variant={driver.score >= 95 ? "success" : "info"} className="text-[10px]">
-                        {driver.score}
-                      </Badge>
-                    </div>
-                  </div>
-                ))}
-              </div>
+function buildTripActivityData(trips: Array<{ created_at?: string | null; status?: string | null }>): Array<{ day: string; trips: number; completed: number }> {
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const counts = days.map((day) => ({ day, trips: 0, completed: 0 }));
 
-              <Separator className="my-4" />
+  trips.forEach((trip) => {
+    if (!trip.created_at) return;
+    const date = new Date(trip.created_at);
+    const dayIndex = (date.getDay() + 6) % 7;
+    const entry = counts[dayIndex];
+    if (!entry) return;
+    entry.trips += 1;
+    if (trip.status === "Completed") {
+      entry.completed += 1;
+    }
+  });
 
-              {/* Quick actions */}
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-[var(--muted-fg)]">Quick Actions</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <Link href="/fleet">
-                    <Button variant="outline" size="sm" className="w-full text-xs gap-1.5 h-9">
-                      <Truck className="h-3.5 w-3.5" />
-                      Add Vehicle
-                    </Button>
-                  </Link>
-                  <Link href="/trips">
-                    <Button variant="outline" size="sm" className="w-full text-xs gap-1.5 h-9">
-                      <Route className="h-3.5 w-3.5" />
-                      New Trip
-                    </Button>
-                  </Link>
-                  <Link href="/maintenance">
-                    <Button variant="outline" size="sm" className="w-full text-xs gap-1.5 h-9">
-                      <Wrench className="h-3.5 w-3.5" />
-                      Log Maint.
-                    </Button>
-                  </Link>
-                  <Link href="/fuel">
-                    <Button variant="outline" size="sm" className="w-full text-xs gap-1.5 h-9">
-                      <Fuel className="h-3.5 w-3.5" />
-                      Log Fuel
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-    </div>
+  return counts;
+}
+
+function buildRecentTrips(
+  trips: Array<{ trip_number?: string | null; source?: string | null; destination?: string | null; driver_id?: string | null; vehicle_id?: string | null; status?: string | null; actual_distance?: number | null; planned_distance?: number | null }>,
+  drivers: Array<{ id: string; name: string }>,
+  vehicles: Array<{ id: string; reg_number?: string | null; name?: string | null }>,
+): Array<{ id: string; source: string; destination: string; driver: string; vehicle: string; status: string; distance: string }> {
+  const driverLookup = new Map(drivers.map((driver) => [driver.id, driver.name]));
+  const vehicleLookup = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle.reg_number ?? vehicle.name ?? "Unassigned"]));
+
+  return trips.slice(0, 5).map((trip) => ({
+    id: trip.trip_number ?? "TRIP",
+    source: trip.source ?? "Unknown",
+    destination: trip.destination ?? "Unknown",
+    driver: trip.driver_id ? driverLookup.get(trip.driver_id) ?? "Unassigned" : "Unassigned",
+    vehicle: trip.vehicle_id ? vehicleLookup.get(trip.vehicle_id) ?? "Unassigned" : "Unassigned",
+    status: trip.status ?? "Draft",
+    distance: `${Number(trip.actual_distance ?? trip.planned_distance ?? 0).toLocaleString()} km`,
+  }));
+}
+
+function buildRecentActivities(
+  trips: Array<{ trip_number?: string | null; status?: string | null; created_at?: string | null }>,
+  maintenanceLogs: Array<{ description?: string | null }>,
+  fuelLogs: Array<{ cost?: number | null }>,
+): Array<{ time: string; event: string; type: "success" | "warning" | "info" }> {
+  const activities: Array<{ time: string; event: string; type: "success" | "warning" | "info" }> = [];
+
+  trips.slice(0, 3).forEach((trip) => {
+    const tripDate = trip.created_at ? new Date(trip.created_at) : new Date();
+    const timeLabel = `${Math.max(1, Math.round((Date.now() - tripDate.getTime()) / 60000 / 60))}h ago`;
+    activities.push({
+      time: timeLabel,
+      event: trip.status === "Completed" ? `${trip.trip_number ?? "Trip"} completed successfully` : `${trip.trip_number ?? "Trip"} ${trip.status?.toLowerCase() ?? "updated"}`,
+      type: trip.status === "Completed" ? "success" : "info",
+    });
+  });
+
+  maintenanceLogs.slice(0, 2).forEach((log) => {
+    activities.push({
+      time: "Today",
+      event: `Maintenance ${log.description ?? "logged"}`,
+      type: "warning",
+    });
+  });
+
+  fuelLogs.slice(0, 2).forEach((log) => {
+    activities.push({
+      time: "Today",
+      event: `Fuel log added (${Number(log.cost ?? 0).toFixed(0)} USD)`,
+      type: "info",
+    });
+  });
+
+  return activities.slice(0, 6);
+}
+
+function buildAiInsights(trips: Array<{ status?: string | null; revenue?: number | null }>): AIInsight[] {
+  const insights: AIInsight[] = [];
+
+  if (trips.length > 0) {
+    insights.push({
+      id: "insight-1",
+      title: "Route Momentum",
+      description: `${trips.filter((trip) => trip.status === "Completed").length} completed trips are contributing to steady revenue growth.`,
+      type: "success",
+      icon: "🛣️",
+      action: "Review",
+      actionHref: "/trips",
+      created_at: new Date().toISOString(),
+    });
+  }
+
+  if (trips.some((trip) => Number(trip.revenue ?? 0) > 0)) {
+    insights.push({
+      id: "insight-2",
+      title: "Revenue Snapshot",
+      description: "Revenue from recent trips continues to build, signaling healthy dispatch activity.",
+      type: "info",
+      icon: "💰",
+      action: "View",
+      actionHref: "/reports",
+      created_at: new Date().toISOString(),
+    });
+  }
+
+  return insights;
+}
+
+function buildTopDrivers(
+  drivers: Array<{ id: string; name: string }>,
+  trips: Array<{ driver_id?: string | null }>,
+): Array<{ name: string; trips: number; score: number; distance: string }> {
+  const driverTripCounts = new Map<string, number>();
+  trips.forEach((trip) => {
+    if (!trip.driver_id) return;
+    driverTripCounts.set(trip.driver_id, (driverTripCounts.get(trip.driver_id) ?? 0) + 1);
+  });
+
+  return drivers
+    .map((driver) => ({
+      name: driver.name,
+      trips: driverTripCounts.get(driver.id) ?? 0,
+      score: 90 + Math.min(10, Math.floor((driverTripCounts.get(driver.id) ?? 0) / 2)),
+      distance: `${(driverTripCounts.get(driver.id) ?? 0) * 180} km`,
+    }))
+    .sort((a, b) => b.trips - a.trips)
+    .slice(0, 4);
+}
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+
+  const [{ data: profileData }, { data: vehiclesData }, { data: driversData }, { data: tripsData }, { data: fuelData }, { data: maintenanceData }] = await Promise.all([
+    supabase.from("profiles").select("full_name").limit(1).maybeSingle(),
+    supabase.from("vehicles").select("id,status").eq("is_deleted", false),
+    supabase.from("drivers").select("id,name,status").eq("is_deleted", false),
+    supabase.from("trips").select("id,trip_number,source,destination,status,revenue,planned_distance,actual_distance,created_at,driver_id,vehicle_id").eq("is_deleted", false).order("created_at", { ascending: false }).limit(10),
+    supabase.from("fuel_logs").select("cost,liters,date").order("date", { ascending: false }).limit(20),
+    supabase.from("maintenance_logs").select("cost,description,opened_at").order("opened_at", { ascending: false }).limit(20),
+  ]);
+
+  const profileName = profileData?.full_name ?? "Dispatcher";
+  const vehicles = ((vehiclesData?.length ? vehiclesData : fallbackVehicles) ?? fallbackVehicles) as Array<{ id: string; status: string }>;
+  const drivers = ((driversData?.length ? driversData : fallbackDrivers) ?? fallbackDrivers) as Array<{ id: string; name: string; status?: string | null }>;
+  const trips = ((tripsData?.length ? tripsData : fallbackTrips) ?? fallbackTrips) as Array<{ id?: string | null; trip_number?: string | null; source?: string | null; destination?: string | null; driver_id?: string | null; vehicle_id?: string | null; status?: string | null; revenue?: number | null; planned_distance?: number | null; actual_distance?: number | null; created_at?: string | null }>;
+  const fuelLogs = ((fuelData?.length ? fuelData : fallbackFuelLogs) ?? fallbackFuelLogs) as Array<{ cost: number; liters: number; date?: string | null }>;
+  const maintenanceLogs = ((maintenanceData?.length ? maintenanceData : fallbackMaintenanceLogs) ?? fallbackMaintenanceLogs) as Array<{ cost: number; description?: string | null; opened_at?: string | null }>;
+
+  const kpis = buildKpis(
+    vehicles,
+    drivers as Array<{ status: string }>,
+    trips as Array<{ status: string; revenue?: number | null; planned_distance?: number | null; actual_distance?: number | null }>,
+    fuelLogs,
+    maintenanceLogs,
+    vehicles.length,
   );
+  const revenueData = buildRevenueData(trips, fuelLogs, maintenanceLogs);
+  const fleetStatusData = buildFleetStatusData(vehicles);
+  const tripActivityData = buildTripActivityData(trips);
+  const recentTrips = buildRecentTrips(trips, drivers, vehicles);
+  const recentActivities = buildRecentActivities(trips, maintenanceLogs, fuelLogs);
+  const aiInsights = buildAiInsights(trips);
+  const topDrivers = buildTopDrivers(drivers, trips);
+
+  const data: DashboardPageData = {
+    profileName,
+    kpis,
+    revenueData,
+    fleetStatusData,
+    tripActivityData,
+    recentTrips,
+    recentActivities,
+    aiInsights,
+    topDrivers,
+  };
+
+  return <DashboardContent data={data} />;
 }

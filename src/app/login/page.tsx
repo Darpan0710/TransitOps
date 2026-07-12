@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState, useActionState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { useSearchParams } from "next/navigation";
+import { useFormStatus } from "react-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,21 +19,59 @@ import {
   Truck,
   Route,
   BarChart3,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
+import { login } from "@/app/auth/actions";
+import type { AuthResult } from "@/app/auth/actions";
 
+// ── Submit Button (uses useFormStatus for pending state) ────────
+function SubmitButton() {
+  const { pending } = useFormStatus();
+
+  return (
+    <Button
+      type="submit"
+      className="w-full h-11 gap-2"
+      disabled={pending}
+    >
+      {pending ? (
+        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+      ) : (
+        <>
+          Sign in
+          <ArrowRight className="h-4 w-4" />
+        </>
+      )}
+    </Button>
+  );
+}
+
+function LoginMessage() {
+  const searchParams = useSearchParams();
+  const message = searchParams.get("message");
+
+  if (!message) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      className="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-400"
+    >
+      <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
+      <p>{message}</p>
+    </motion.div>
+  );
+}
+
+// ── Login Page ──────────────────────────────────────────────────
 export default function LoginPage() {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    // Simulate login
-    await new Promise((r) => setTimeout(r, 1000));
-    setIsLoading(false);
-    router.push("/dashboard");
-  };
+  const initialState: AuthResult = { error: null };
+  const [state, formAction] = useActionState(login, initialState);
 
   return (
     <div className="min-h-screen flex">
@@ -126,6 +165,28 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {/* Success message (e.g., after signup email confirmation) */}
+          <AnimatePresence>
+            <Suspense fallback={null}>
+              <LoginMessage />
+            </Suspense>
+          </AnimatePresence>
+
+          {/* Error message from server action */}
+          <AnimatePresence>
+            {state.error && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-400"
+              >
+                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                <p>{state.error}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Social login buttons */}
           <div className="grid grid-cols-2 gap-3 mb-6">
             <Button variant="outline" className="gap-2 h-11">
@@ -164,14 +225,15 @@ export default function LoginPage() {
             </span>
           </div>
 
-          {/* Login form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Login form — wired to server action */}
+          <form action={formAction} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-fg)]" />
                 <Input
                   id="email"
+                  name="email"
                   type="email"
                   placeholder="john@company.com"
                   className="pl-10"
@@ -192,6 +254,7 @@ export default function LoginPage() {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-fg)]" />
                 <Input
                   id="password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
                   className="pl-10 pr-10"
@@ -220,20 +283,7 @@ export default function LoginPage() {
               </Label>
             </div>
 
-            <Button
-              type="submit"
-              className="w-full h-11 gap-2"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              ) : (
-                <>
-                  Sign in
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </Button>
+            <SubmitButton />
           </form>
 
           <p className="mt-6 text-center text-sm text-[var(--muted-fg)]">

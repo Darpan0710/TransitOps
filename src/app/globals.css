@@ -1,0 +1,397 @@
+@import "tailwindcss";
+
+/* ============================================================
+   TransitOps — Design System
+   Premium Enterprise SaaS Design Language
+   ============================================================ */
+
+@theme inline {
+  /* ---- Typography ---- */
+  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+
+  /* ---- Colors: Light Theme ---- */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--card-bg);
+  --color-card-foreground: var(--card-fg);
+  --color-popover: var(--card-bg);
+  --color-popover-foreground: var(--card-fg);
+  --color-primary: var(--primary);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: #ffffff;
+  --color-accent: var(--accent);
+  --color-accent-foreground: #ffffff;
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-fg);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--border-color);
+  --color-input: var(--border-color);
+  --color-ring: var(--primary);
+  --color-surface: var(--surface);
+
+  /* ---- Semantic Colors ---- */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--primary);
+
+  /* ---- Border Radius ---- */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-full: 9999px;
+}
+
+/* ============================================================
+   CSS Custom Properties — Light Theme (Default)
+   ============================================================ */
+:root {
+  --bg: #f8fafc;
+  --fg: #0f172a;
+  --surface: #f1f5f9;
+  --card-bg: #ffffff;
+  --card-fg: #0f172a;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --secondary: #14b8a6;
+  --secondary-hover: #0d9488;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --muted: #f1f5f9;
+  --muted-fg: #64748b;
+  --border-color: #e2e8f0;
+  --shadow-color: 215 20% 65%;
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e2e8f0;
+  --sidebar-active: #eff6ff;
+  --sidebar-active-text: #2563eb;
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.3);
+}
+
+/* ============================================================
+   Dark Theme
+   ============================================================ */
+.dark {
+  --bg: #0f172a;
+  --fg: #f8fafc;
+  --surface: #1e293b;
+  --card-bg: #111827;
+  --card-fg: #f8fafc;
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --secondary: #14b8a6;
+  --secondary-hover: #2dd4bf;
+  --accent: #a855f7;
+  --accent-hover: #c084fc;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --muted: #1e293b;
+  --muted-fg: #94a3b8;
+  --border-color: #334155;
+  --shadow-color: 222 47% 5%;
+  --sidebar-bg: #0f172a;
+  --sidebar-border: #1e293b;
+  --sidebar-active: rgba(59, 130, 246, 0.1);
+  --sidebar-active-text: #3b82f6;
+  --glass-bg: rgba(15, 23, 42, 0.7);
+  --glass-border: rgba(51, 65, 85, 0.5);
+}
+
+/* ============================================================
+   Base Styles
+   ============================================================ */
+* {
+  border-color: var(--border-color);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ============================================================
+   Scrollbar — Custom Premium
+   ============================================================ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--muted-fg);
+  border-radius: 999px;
+  opacity: 0.5;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fg);
+}
+
+/* ============================================================
+   Focus Styles — Accessibility
+   ============================================================ */
+*:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ============================================================
+   Selection
+   ============================================================ */
+::selection {
+  background: var(--primary);
+  color: white;
+}
+
+/* ============================================================
+   Glass Effect Utility
+   ============================================================ */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--glass-border);
+}
+
+.glass-subtle {
+  background: var(--glass-bg);
+  backdrop-filter: blur(8px) saturate(150%);
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+}
+
+/* ============================================================
+   Premium Shadows
+   ============================================================ */
+.shadow-premium {
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / 0.04),
+    0 3px 6px hsl(var(--shadow-color) / 0.04),
+    0 6px 12px hsl(var(--shadow-color) / 0.03);
+}
+
+.shadow-premium-lg {
+  box-shadow:
+    0 2px 4px hsl(var(--shadow-color) / 0.04),
+    0 6px 12px hsl(var(--shadow-color) / 0.06),
+    0 12px 24px hsl(var(--shadow-color) / 0.06);
+}
+
+.shadow-premium-xl {
+  box-shadow:
+    0 4px 8px hsl(var(--shadow-color) / 0.04),
+    0 12px 24px hsl(var(--shadow-color) / 0.08),
+    0 24px 48px hsl(var(--shadow-color) / 0.08);
+}
+
+/* ============================================================
+   Card Hover Effect
+   ============================================================ */
+.card-hover {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 8px hsl(var(--shadow-color) / 0.06),
+    0 12px 24px hsl(var(--shadow-color) / 0.08);
+}
+
+/* ============================================================
+   Gradient Utilities
+   ============================================================ */
+.gradient-primary {
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+}
+
+.gradient-secondary {
+  background: linear-gradient(135deg, #14b8a6 0%, #2563eb 100%);
+}
+
+.gradient-accent {
+  background: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+}
+
+.gradient-success {
+  background: linear-gradient(135deg, #22c55e 0%, #14b8a6 100%);
+}
+
+.gradient-mesh {
+  background: 
+    radial-gradient(at 40% 20%, rgba(37, 99, 235, 0.15) 0px, transparent 50%),
+    radial-gradient(at 80% 0%, rgba(124, 58, 237, 0.1) 0px, transparent 50%),
+    radial-gradient(at 0% 50%, rgba(20, 184, 166, 0.1) 0px, transparent 50%),
+    radial-gradient(at 80% 50%, rgba(37, 99, 235, 0.08) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(124, 58, 237, 0.08) 0px, transparent 50%);
+}
+
+/* ============================================================
+   Animation Utilities
+   ============================================================ */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent 0%, var(--muted) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.4s ease-out;
+}
+
+.animate-slide-down {
+  animation: slide-down 0.4s ease-out;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-scale-in {
+  animation: scale-in 0.2s ease-out;
+}
+
+/* ============================================================
+   Stat Card Glow Effects
+   ============================================================ */
+.stat-glow-blue {
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.1), 0 4px 16px rgba(59, 130, 246, 0.08);
+}
+
+.stat-glow-green {
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.1), 0 4px 16px rgba(34, 197, 94, 0.08);
+}
+
+.stat-glow-amber {
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.1), 0 4px 16px rgba(245, 158, 11, 0.08);
+}
+
+.stat-glow-purple {
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.1), 0 4px 16px rgba(168, 85, 247, 0.08);
+}
+
+.stat-glow-teal {
+  box-shadow: 0 0 0 1px rgba(20, 184, 166, 0.1), 0 4px 16px rgba(20, 184, 166, 0.08);
+}
+
+.stat-glow-red {
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.1), 0 4px 16px rgba(239, 68, 68, 0.08);
+}
+
+/* ============================================================
+   Table Styles
+   ============================================================ */
+.table-row-hover {
+  transition: background-color 0.15s ease;
+}
+
+.table-row-hover:hover {
+  background-color: var(--muted);
+}
+
+/* ============================================================
+   Landing Page Specific
+   ============================================================ */
+.hero-gradient {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(37, 99, 235, 0.2) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 80% 60%, rgba(124, 58, 237, 0.1) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(20, 184, 166, 0.1) 0%, transparent 70%);
+}
+
+.dark .hero-gradient {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(59, 130, 246, 0.15) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 80% 60%, rgba(168, 85, 247, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(20, 184, 166, 0.08) 0%, transparent 70%);
+}
+
+/* ============================================================
+   Responsive Sidebar
+   ============================================================ */
+.sidebar-collapsed .sidebar-label {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+}
+
+.sidebar-collapsed .sidebar-icon {
+  margin-right: 0;
+}
+
+/* ============================================================
+   Print Styles
+   ============================================================ */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}
